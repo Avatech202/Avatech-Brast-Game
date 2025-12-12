@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<!-- Mobile-optimized viewport -->
+<meta name="viewport" content="initial-scale=1.0, maximum-scale=1.0, user-scalable=0, width=device-width, height=device-height">
+<title>Avatech Brast Game</title>
+<style>
+/* Prevent Zoom & Mobile Fixes */
+html, body {
+  margin: 0;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  min-height: 100vh;
+  background: linear-gradient(180deg, #4b0082 0%, #1a1a2e 100%);
+  color: white;
+  font-family: Arial, sans-serif;
+  padding: 10px;
+}
+
+/* Pre-Game Overlay */
+#preGameOverlay {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: linear-gradient(180deg, #1a1a2e 0%, #4b0082 100%);
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  z-index: 200;
+}
+
+#preGameOverlay h1 {
+  font-size: 3.5em;
+  color: #FF5E3A;
+  text-shadow: 3px 3px 7px rgba(0, 0, 0, 0.7);
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+#startButton {
+  padding: 20px 40px;
+  font-size: 24px;
+  cursor: pointer;
+  border: none;
+  border-radius: 12px;
+  background: #7aff7a;
+  color: #1a1a2e;
+  font-weight: bold;
+  box-shadow: 0 8px #4daf4a;
+  transition: all 0.1s;
+}
+
+#startButton:active { box-shadow: 0 2px #4daf4a; transform: translateY(6px); }
+
+/* Game Header & HUD */
+#gameTitle { font-size: 2.5em; color: #FF5E3A; text-shadow: 2px 2px 5px rgba(0,0,0,0.7); margin-bottom: 15px; font-weight: 900; display:none; }
+#gameHeader { width: 95%; max-width: 500px; padding: 10px; background: rgba(0,0,0,0.6); border-radius: 10px; margin-bottom: 15px; box-shadow: 0 4px #990000; display:flex; flex-direction:column; }
+#hudTop { display: flex; justify-content: space-between; align-items:center; font-size: 1.1em; font-weight: bold; margin-bottom:5px; }
+#goalTracker { margin-top:5px; }
+
+/* Grid */
+#grid {
+  --grid-size:6;
+  width:95%; max-width:500px;
+  display:grid; grid-template-columns: repeat(var(--grid-size), 1fr); grid-gap:5px; padding:10px;
+  background:#333; border-radius:10px; box-shadow:0 0 15px rgba(0,0,0,0.7);
+}
+.balloon {
+  aspect-ratio: 1 / 1;
+  font-size: 30px;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 10px;
+  background: #222;
+  transition: background 0.1s;
+}
+.selected { background: #ffcc00 !important; transform: scale(1.05); box-shadow: 0 0 10px #ffcc00; }
+
+#statusMessage { width:95%; max-width:500px; padding:10px; margin-top:15px; background:#3a1f5f; border-radius:8px; text-align:center; font-weight:bold; min-height:20px; }
+
+/* Game Over Overlay */
+#gameOverOverlay {
+  position: fixed; top:0; left:0; width:100%; height:100%;
+  background: rgba(0,0,0,0.9); display:none; flex-direction: column; justify-content:center; align-items:center; z-index:150;
+}
+#gameOverOverlay h2 { color:#ff5e3a; font-size:2.5em; margin-bottom:20px; }
+
+button {
+  padding: 15px 30px; font-size: 20px; cursor:pointer; margin:8px; border:none; border-radius:10px;
+  background:#FF5E3A; color:white; font-weight:bold; box-shadow:0 6px #CC3F1C; transition: all 0.1s;
+}
+button:active { box-shadow:0 1px #CC3F1C; transform: translateY(5px); }
+
+/* Menu Overlay */
+#menuOverlay {
+  display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.95); color:white; z-index:300; flex-direction:column; justify-content:center; align-items:center;
+}
+#menuOverlay h2 { margin-bottom:20px; font-size:2em; color:#FF5E3A; }
+</style>
+</head>
+<body>
+
+<!-- Audio -->
+<audio id="bgMusic" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" loop></audio>
+<audio id="popSound">
+  <source src="https://freesound.org/data/previews/351/351052_4057390-lq.mp3" type="audio/mp3">
+</audio>
+
+<!-- Pre Game Overlay -->
+<div id="preGameOverlay">
+  <h1>Avatech Brast Game</h1>
+  <button id="startButton">START GAME</button>
+</div>
+
+<div id="gameTitle">Avatech Brast Game</div>
+<div id="gameHeader">
+  <div id="hudTop">
+    <div id="movesCounter">Moves: 30</div>
+    <div id="scoreDisplay">Score: 0 | Lvl: 1</div>
+    <button id="menuButton">Menu</button>
+  </div>
+  <div id="goalTracker">Goal: 15 🎈</div>
+</div>
+
+<div id="grid"></div>
+<div id="statusMessage">Select a balloon to start the swap!</div>
+
+<!-- Game Over Overlay -->
+<div id="gameOverOverlay">
+  <h2 id="overlayTitle"></h2>
+  <p id="overlayMessage" style="font-size: 1.2em;"></p>
+  <button id="restartBtn">Play Again</button>
+</div>
+
+<!-- Menu Overlay -->
+<div id="menuOverlay">
+  <h2>Game Menu</h2>
+  <button id="toggleMusicBtn">Mute Music</button>
+  <button id="toggleSoundBtn">Mute Sounds</button>
+  <button id="restartLevelBtn">Restart Level</button>
+  <button id="closeMenuBtn">Close Menu</button>
+</div>
+
+<script>
+// --- Game Constants & State ---
+const balloonColors=['🎈','🔮','🦠','🪙','💎'], GRID_SIZE=6;
+let grid=[], score=0, level=1, movesLeft=30, firstClick=null;
+let currentGoal={emoji:'🎈',amount:15};
+let clearedGoal={'🎈':0,'🔮':0,'🦠':0,'🪙':0,'💎':0};
+
+// --- DOM Elements ---
+const gridDiv=document.getElementById('grid'), movesCounter=document.getElementById('movesCounter'), 
+scoreDisplay=document.getElementById('scoreDisplay'), goalTracker=document.getElementById('goalTracker'), 
+statusMessage=document.getElementById('statusMessage'), gameOverOverlay=document.getElementById('gameOverOverlay'),
+overlayTitle=document.getElementById('overlayTitle'), overlayMessage=document.getElementById('overlayMessage'),
+restartBtn=document.getElementById('restartBtn'), gameTitleEl=document.getElementById('gameTitle'),
+preGameOverlay=document.getElementById('preGameOverlay'), startButton=document.getElementById('startButton'),
+menuButton=document.getElementById('menuButton'), menuOverlay=document.getElementById('menuOverlay'),
+toggleMusicBtn=document.getElementById('toggleMusicBtn'), toggleSoundBtn=document.getElementById('toggleSoundBtn'),
+closeMenuBtn=document.getElementById('closeMenuBtn'), restartLevelBtn=document.getElementById('restartLevelBtn');
+
+// --- Audio ---
+const bgMusic=document.getElementById('bgMusic'), popSound=document.getElementById('popSound');
+let musicEnabled=true, soundEnabled=true;
+
+function playMusic(){ if(bgMusic.paused && musicEnabled){ bgMusic.volume=0.4; bgMusic.play().catch(()=>{}); } }
+function playPopSound(){ if(soundEnabled){ popSound.currentTime=0; popSound.play().catch(()=>{}); } }
+
+// --- Game Functions ---
+function randomColor(){ return balloonColors[Math.floor(Math.random()*balloonColors.length)]; }
+function updateHUD(){ 
+  scoreDisplay.textContent=`Score: ${score} | Lvl: ${level}`; 
+  movesCounter.textContent=`Moves: ${movesLeft}`;
+  goalTracker.textContent=`Goal: ${currentGoal.amount} ${currentGoal.emoji} (${clearedGoal[currentGoal.emoji]})`;
+  goalTracker.style.color=(clearedGoal[currentGoal.emoji]>=currentGoal.amount)?'#7aff7a':'white'; 
+}
+function updateStatus(msg){ statusMessage.textContent=msg; }
+
+function initGrid(){ 
+  gridDiv.innerHTML=''; grid=[]; clearedGoal={'🎈':0,'🔮':0,'🦠':0,'🪙':0,'💎':0};
+  for(let i=0;i<GRID_SIZE*GRID_SIZE;i++){ 
+    const emoji=randomColor(); 
+    const b=document.createElement('div');
+    b.classList.add('balloon'); b.textContent=emoji; b.dataset.emoji=emoji; b.dataset.index=i;
+    b.addEventListener('click',onBalloonClick); b.addEventListener('touchstart',onBalloonClick);
+    gridDiv.appendChild(b); grid.push(b);
+  } 
+  updateHUD(); checkMatches(true); 
+}
+
+function startGame(){ 
+    preGameOverlay.style.display='none'; 
+    gameTitleEl.style.display='block'; 
+    playMusic(); 
+    restartGame(); 
+}
+function restartGame(){ score=0; level=1; movesLeft=30; firstClick=null; currentGoal={emoji:'🎈',amount:15}; gameOverOverlay.style.display='none'; initGrid(); updateStatus('Select a balloon to start the swap!'); }
+function nextLevel(){ level++; movesLeft=30; score=0; const idx=level%balloonColors.length; currentGoal.emoji=balloonColors[idx]; currentGoal.amount+=10; gameOverOverlay.style.display='none'; initGrid(); updateStatus('Level UP! Select a balloon to start the swap!'); }
+
+// --- Balloon Swap & Matches ---
+function isAdjacent(i1,i2){ const r1=Math.floor(i1/GRID_SIZE),c1=i1%GRID_SIZE,r2=Math.floor(i2/GRID_SIZE),c2=i2%GRID_SIZE; return (Math.abs(r1-r2)===1&&c1===c2)||(Math.abs(c1-c2)===1&&r1===r2); }
+function swapBalloons(b1,b2){ const e1=b1.dataset.emoji,e2=b2.dataset.emoji; b1.dataset.emoji=e2;b1.textContent=e2;b2.dataset.emoji=e1;b2.textContent=e1; }
+
+function onBalloonClick(e){
+    const b=e.currentTarget; if(b.classList.contains('swapping')) return;
+    if(!firstClick){ firstClick=b;b.classList.add('selected'); updateStatus(`Selected ${b.dataset.emoji}. Select adjacent balloon.`); return; }
+    const second=b;
+    if(second===firstClick){ firstClick.classList.remove('selected'); firstClick=null; updateStatus('Deselected.'); return; }
+    if(!isAdjacent(parseInt(firstClick.dataset.index),parseInt(second.dataset.index))){ firstClick.classList.remove('selected'); firstClick=second; firstClick.classList.add('selected'); updateStatus(`Not adjacent. Selected ${b.dataset.emoji}.`); return; }
+    swapBalloons(firstClick,second);
+    if(findMatches().length===0){ swapBalloons(firstClick,second); updateStatus('Invalid move.'); } else { movesLeft--; updateStatus('Valid move! Balloons popping...'); checkMatches(); }
+    if(firstClick) firstClick.classList.remove('selected'); firstClick=null; updateHUD(); checkGameOver();
+}
+
+function findMatches(){ let matched=new Set(); for(let r=0;r<GRID_SIZE;r++){ for(let c=0;c<GRID_SIZE-2;c++){ const i=r*GRID_SIZE+c; const emoji=grid[i].dataset.emoji; if(emoji==='empty') continue; if(grid[i+1].dataset.emoji===emoji && grid[i+2].dataset.emoji===emoji) matched.add(i),matched.add(i+1),matched.add(i+2);} } 
+for(let c=0;c<GRID_SIZE;c++){ for(let r=0;r<GRID_SIZE-2;r++){ const i=r*GRID_SIZE+c; const emoji=grid[i].dataset.emoji; if(emoji==='empty') continue; if(grid[i+GRID_SIZE].dataset.emoji===emoji && grid[i+2*GRID_SIZE].dataset.emoji===emoji) matched.add(i),matched.add(i+GRID_SIZE),matched.add(i+2*GRID_SIZE);} } return Array.from(matched); }
+
+function applyGravity(){ for(let c=0;c<GRID_SIZE;c++){ let emptyIndices=[]; for(let r=GRID_SIZE-1;r>=0;r--){ const i=r*GRID_SIZE+c,b=grid[i]; if(b.dataset.emoji==='empty') emptyIndices.push(i); else if(emptyIndices.length>0){ const targetIndex=emptyIndices.shift(),target=grid[targetIndex]; target.dataset.emoji=b.dataset.emoji; target.textContent=b.textContent; b.dataset.emoji='empty'; b.textContent=''; emptyIndices.push(i);} } for(let i of emptyIndices){ const emoji=randomColor(); grid[i].dataset.emoji=emoji; grid[i].textContent=emoji; } } }
+
+function checkMatches(init=false){ const matched=findMatches(); if(matched.length>0){ matched.forEach(i=>{ const b=grid[i]; if(b.dataset.emoji===currentGoal.emoji) clearedGoal[currentGoal.emoji]++; score+=10; b.textContent='💥'; b.dataset.emoji='empty'; playPopSound(); }); updateHUD(); setTimeout(()=>{ grid.filter(b=>b.dataset.emoji==='empty').forEach(b=>b.textContent=''); applyGravity(); checkMatches(); },300); } else { updateStatus(init?'Ready to play!':'Match complete.'); checkGameOver(); } }
+
+function checkGameOver(){ if(clearedGoal[currentGoal.emoji]>=currentGoal.amount) showOverlay(true); else if(movesLeft<=0) showOverlay(false); }
+
+function showOverlay(win){ if(win){ overlayTitle.textContent="LEVEL COMPLETE!"; overlayMessage.textContent=`Goal reached! Score: ${score}.`; restartBtn.textContent="Next Level"; restartBtn.onclick=nextLevel; } else { overlayTitle.textContent="GAME OVER"; overlayMessage.textContent=`You ran out of moves! Score: ${score}.`; restartBtn.textContent="Try Again"; restartBtn.onclick=restartGame; } gameOverOverlay.style.display='flex'; }
+
+// --- Menu Event Listeners ---
+menuButton.addEventListener('click', () => menuOverlay.style.display='flex');
+closeMenuBtn.addEventListener('click', () => menuOverlay.style.display='none');
+toggleMusicBtn.addEventListener('click', () => {
+    musicEnabled=!musicEnabled;
+    if(musicEnabled){ playMusic(); toggleMusicBtn.textContent='Mute Music'; }
+    else { bgMusic.pause(); toggleMusicBtn.textContent='Play Music'; }
+});
+toggleSoundBtn.addEventListener('click', () => {
+    soundEnabled=!soundEnabled;
+    toggleSoundBtn.textContent=soundEnabled?'Mute Sounds':'Play Sounds';
+});
+restartLevelBtn.addEventListener('click', () => { restartGame(); menuOverlay.style.display='none'; });
+
+// --- Start/Restart ---
+startButton.addEventListener('click',startGame);
+startButton.addEventListener('touchstart',startGame);
+restartBtn.onclick=restartGame;
+
+// --- Ensure Audio Plays on User Gesture ---
+document.body.addEventListener('click', () => { if(musicEnabled && bgMusic.paused) bgMusic.play().catch(()=>{}); });
+
+// --- Prevent Double Tap Zoom ---
+document.addEventListener('touchstart', function(e){ if(e.touches.length>1) e.preventDefault(); }, {passive:false});
+</script>
+</body>
+</html>
